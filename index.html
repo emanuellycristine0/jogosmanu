@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Manupa — Conquista Orbital da Fauna Brasileira</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Canvas Principal do Jogo -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD Superior (Missão, Pontuação, Território e Tempo) -->
+  <div id="hudTop" class="fixed top-0 left-0 right-0 z-20 pointer-events-none p-2 sm:p-3 flex flex-col gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2 max-w-6xl mx-auto w-full">
+      <!-- Card da Missão Atual -->
+      <div class="pointer-events-auto bg-slate-950/85 border border-cyan-400/40 backdrop-blur-md rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 shadow-xl flex-1 min-w-[230px]">
+        <div class="flex items-center justify-between gap-2">
+          <span id="missionBadge" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">
+            Missão 1/5
+          </span>
+          <span id="disciplineTag" class="text-[11px] text-emerald-300 font-semibold">Ciências & Geografia</span>
+        </div>
+        <h2 id="missionTitle" class="font-display text-sm sm:text-base font-bold text-white mt-1 leading-tight">
+          Missão 1: Mamíferos Aquáticos e da Floresta Amazônica
+        </h2>
+        <div id="missionTargets" class="flex flex-wrap items-center gap-1.5 mt-1.5"></div>
+      </div>
+
+      <!-- Painel de Status (Pontos, Área %, Tempo, Som, Manifest) -->
+      <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2 bg-slate-950/85 border border-slate-700/70 backdrop-blur-md rounded-2xl px-3 py-2 shadow-xl">
+        <div class="text-center px-1.5">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Pontos</div>
+          <div id="hudScore" class="font-display text-sm sm:text-base font-bold text-amber-400">0</div>
+        </div>
+        <div class="h-6 w-px bg-slate-700"></div>
+        <div class="text-center px-1.5">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Brasil</div>
+          <div id="hudTerritory" class="font-display text-sm sm:text-base font-bold text-cyan-300">0.5%</div>
+        </div>
+        <div class="h-6 w-px bg-slate-700"></div>
+        <div class="text-center px-1.5">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Tempo</div>
+          <div id="hudTimer" class="font-display text-sm sm:text-base font-bold text-emerald-300">03:00</div>
+        </div>
+        <button id="btnMute" title="Alternar Som" class="ml-1 p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">
+          🔊
+        </button>
+        <button id="btnManifest" title="Ficha Técnica (manifest.json)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 text-xs font-bold transition">
+          JSON
+        </button>
+      </div>
+    </div>
+
+    <!-- Alerta Dinâmico de Perseguição ou Feedback Educativo -->
+    <div class="flex flex-col items-center gap-1.5">
+      <div id="hunterAlert" class="hidden danger-badge bg-rose-600/95 border border-rose-300 text-white text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full shadow-lg">
+        ⚠️ ALERTA DE RASTRO! Robôs caçadores estão vindo cortar sua linha!
+      </div>
+      <div id="eduToast" class="hidden max-w-lg bg-slate-900/95 border border-amber-400/70 text-amber-100 text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-2xl text-center backdrop-blur-md">
+      </div>
+    </div>
+  </div>
+
+  <!-- Joystick Virtual para Dispositivos Móveis -->
+  <div id="joystickZone">
+    <div id="joystickKnob"></div>
+  </div>
+
+  <!-- Tela Inicial (Overlay) -->
+  <div id="startModal" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="max-w-xl w-full bg-slate-900/95 border border-cyan-400/40 rounded-3xl p-5 sm:p-7 shadow-2xl text-center">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-3">
+        🛰️ Satélite Orbital • Ciências & Geografia
+      </div>
+      <h1 class="font-display text-3xl sm:text-5xl font-extrabold bg-gradient-to-r from-cyan-300 via-emerald-300 to-amber-300 bg-clip-text text-transparent">
+        MANUPA
+      </h1>
+      <p class="text-slate-300 text-xs sm:text-sm mt-1">
+        Autora: <strong class="text-white">Emanuelly</strong> • Turma: <strong class="text-white">9º B</strong>
+      </p>
+      <p class="text-slate-300 text-sm sm:text-base mt-4 leading-relaxed">
+        Pilote seu drone orbital sobre o mapa de satélite do Brasil! Saia da sua base, <strong class="text-cyan-300">feche polígonos</strong> ao redor dos animais pedidos em cada bioma e <strong class="text-rose-400">proteja seu rastro</strong> contra os <strong class="text-amber-300">7 robôs caçadores</strong>!
+      </p>
+
+      <div class="grid grid-cols-3 gap-2 sm:gap-3 mt-5 text-left text-xs">
+        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3">
+          <div class="text-cyan-300 font-bold mb-1">🎮 Controles</div>
+          <p class="text-slate-300">Setas / WASD, arraste na tela ou Joystick.</p>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3">
+          <div class="text-rose-400 font-bold mb-1">🤖 7 Caçadores</div>
+          <p class="text-slate-300">Eles atacam quando seu rastro está exposto!</p>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3">
+          <div class="text-emerald-300 font-bold mb-1">🌎 5 Missões</div>
+          <p class="text-slate-300">Cerque a fauna certa de cada região do Brasil.</p>
+        </div>
+      </div>
+
+      <button id="btnStartGame" class="glow-btn mt-6 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-display font-extrabold text-base sm:text-lg tracking-wide transition transform active:scale-95">
+        INICIAR MISSÃO ORBITAL 🚀
+      </button>
+    </div>
+  </div>
+
+  <!-- Tela de Fim de Jogo / Vitória -->
+  <div id="endModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-lg w-full bg-slate-900/95 border border-cyan-400/40 rounded-3xl p-6 sm:p-7 shadow-2xl text-center">
+      <div id="endBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+        Relatório da Missão
+      </div>
+      <h2 id="endTitle" class="font-display text-2xl sm:text-4xl font-extrabold text-white">
+        Missão Concluída!
+      </h2>
+      <p id="endReason" class="text-slate-300 text-sm sm:text-base mt-2">
+        Você conquistou os biomas brasileiros com sucesso!
+      </p>
+
+      <div class="grid grid-cols-3 gap-2.5 my-5">
+        <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 uppercase">Pontuação</div>
+          <div id="endScore" class="font-display text-xl font-bold text-amber-400 mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 uppercase">Território</div>
+          <div id="endTerritory" class="font-display text-xl font-bold text-cyan-300 mt-0.5">0%</div>
+        </div>
+        <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 uppercase">Missões</div>
+          <div id="endMissions" class="font-display text-xl font-bold text-emerald-300 mt-0.5">5/5</div>
+        </div>
+      </div>
+
+      <button id="btnRestartGame" class="glow-btn w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-display font-extrabold text-base sm:text-lg transition transform active:scale-95">
+        JOGAR NOVAMENTE 🔄
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal do manifest.json Escolar -->
+  <div id="manifestModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-lg w-full bg-slate-900 border border-cyan-400/50 rounded-3xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display text-lg font-bold text-cyan-300">📄 manifest.json (Portal Escolar)</h3>
+        <button id="btnCloseManifest" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold">✕</button>
+      </div>
+      <pre id="manifestContent" class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-xs text-emerald-300 overflow-x-auto font-mono leading-relaxed"></pre>
+      <div class="flex justify-end gap-2 mt-4">
+        <button id="btnCopyManifest" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">
+          Copiar JSON
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
